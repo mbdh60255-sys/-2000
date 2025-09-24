@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <title>نظام إدارة الدرجات - كامل</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    :root{
+      --font-size:35px;
+      --main-blue:#4169E1;      /* أزرار رئيسية */
+      --sub-green:#2ecc71;      /* أزرار فرعية */
+      --back-gradient-start:#0f2027;
+      --back-gradient-mid:#203a43;
+      --back-gradient-end:#2c5364;
+      --back-alt:#007BFF;
+      --btn-gold:#FFD700;       /* رجوع */
+      --btn-success:#006400;    /* ناجح */
+      --btn-fail:#8B4513;       /* فاشل */
+      --btn-delete:#DC143C;     /* حذف */
+      --text-dark:#111;
+    }
+
+    html,body{height:100%;margin:0;}
+    body{
+      font-family: "Tahoma", Arial, sans-serif;
+      background: linear-gradient(135deg,var(--back-gradient-start),var(--back-gradient-mid),var(--back-gradient-end));
+      color: #fff;
+      font-size: var(--font-size);
+      text-align: center;
+      direction: rtl;
+      padding: 18px;
+      -webkit-font-smoothing:antialiased;
+    }
+
+    h1{margin:8px 0 18px 0;}
+    .container{max-width:1200px;margin:0 auto;text-align:center;}
+
+    /* أزرار عامة 3D */
+    .btn{
+      display:inline-block;
+      padding:10px 22px;
+      margin:8px;
+      border-radius:14px;
+      border:none;
+      cursor:pointer;
+      font-weight:700;
+      box-shadow:0 8px rgba(0,0,0,0.28);
+      transition: transform .14s, box-shadow .14s;
+      user-select:none;
+      font-size:calc(var(--font-size) - 6px);
+    }
+    .btn:active{ transform: translateY(6px); box-shadow:0 2px rgba(0,0,0,0.35); }
+
+    /* الألوان */
+    .btn-blue{ background:var(--main-blue); color:white; }
+    .btn-green{ background:var(--sub-green); color:white; }
+    .btn-yellow{ background:var(--btn-gold); color:#111; }
+    .btn-darkgreen{ background:var(--btn-success); color:white; }
+    .btn-brown{ background:var(--btn-fail); color:white; }
+    .btn-red{ background:var(--btn-delete); color:white; }
+
+    /* Sections */
+    .section{ display:none; margin-top:12px; }
+    .visible{ display:block; }
+
+    input[type="text"], input[type="email"], input[type="number"]{
+      font-size:calc(var(--font-size) - 6px);
+      padding:8px 10px;
+      margin:8px;
+      border-radius:10px;
+      border:none;
+      outline:none;
+      min-width:220px;
+    }
+
+    table{
+      width:100%;
+      max-width:1100px;
+      margin:18px auto;
+      border-collapse:collapse;
+      background:#fff;
+      color:#111;
+      font-size:calc(var(--font-size) - 10px);
+      border-radius:12px;
+      overflow:hidden;
+    }
+    th,td{
+      padding:10px;
+      border:1px solid #ddd;
+      text-align:center;
+    }
+    thead th{ background: rgba(0,0,0,0.06); font-weight:800; }
+
+    .success{ background: #c8f7c8 !important; }
+    .fail{ background: #f7d6d6 !important; }
+
+    .small{ font-size:calc(var(--font-size) - 14px); }
+    .ops-area { margin:12px 0; color:#fff; }
+    .ops-box { display:inline-block; background:rgba(255,255,255,0.08); padding:8px 12px; border-radius:10px; min-width:260px; }
+
+    .search-box { margin:12px 0; }
+    .muted { color: rgba(255,255,255,0.8); font-size:calc(var(--font-size) - 14px); }
+
+    footer{ margin-top:28px; color:rgba(255,255,255,0.9); font-size:calc(var(--font-size)-18px); }
+    @media (max-width:900px){
+      body{ font-size:24px; }
+      .btn{ font-size:18px; padding:8px 14px; }
+      input[type="text"], input[type="number"]{ min-width:140px; }
+      table{ font-size:14px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📘 نظام إدارة الدرجات</h1>
+
+    <!-- --- Email gate --- -->
+    <div id="emailSection" class="section visible">
+      <p class="muted">أدخل بريدك الإلكتروني للدخول للموقع (مرة واحدة فقط)</p>
+      <input type="email" id="emailInput" placeholder="example@mail.com" />
+      <button class="btn btn-blue" onclick="saveEmail()">دخول</button>
+    </div>
+
+    <!-- --- Main page --- -->
+    <div id="mainSection" class="section">
+      <div class="muted">اختر القسم</div>
+      <!-- 5 أزرار رئيسية (زرقاء) -->
+      <div id="mainButtons">
+        <button class="btn btn-blue" onclick="openSubMenu('طلاب المهرة')">طلاب المهرة</button>
+        <button class="btn btn-blue" onclick="openSubMenu('طلاب المدرسة')">طلاب المدرسة</button>
+        <button class="btn btn-blue" onclick="openSubMenu('مستوى تمهيدي')">مستوى تمهيدي</button>
+        <button class="btn btn-blue" onclick="openSubMenu('مستوى أول')">مستوى أول</button>
+        <button class="btn btn-blue" onclick="openSubMenu('مستوى ثاني')">مستوى ثاني</button>
+      </div>
+
+      <div style="margin-top:18px;">
+        <button class="btn btn-green" onclick="openStats()">📊 إحصائيات الطلاب</button>
+      </div>
+    </div>
+
+    <!-- --- Submenu (shows after selecting main) --- -->
+    <div id="subMenuSection" class="section">
+      <h2 id="groupTitle"></h2>
+      <div id="subButtonsRow"></div>
+      <div style="margin-top:12px;">
+        <button class="btn btn-yellow" onclick="backToMain()">رجوع</button>
+      </div>
+    </div>
+
+    <!-- --- Page for each sub-button (table + ops) --- -->
+    <div id="pageSection" class="section">
+      <h2 id="pageTitle"></h2>
+
+      <div class="ops-area">
+        <div class="muted small">الدرجة النهائية</div>
+        <input type="number" id="finalScore" placeholder="مثال: 100" />
+
+        <div style="margin-top:8px;">
+          <div class="muted small">حقل التجميع (اضغط الأزرار ليتم إضافتها)</div>
+          <div class="ops-box" id="calcBox" style="min-width:320px; display:inline-block;">--</div>
+        </div>
+
+        <!-- 4 أزرار عادية -->
+        <div style="margin-top:12px;">
+          <button class="btn btn-green" onclick="addValue(0.5)">+0.5</button>
+          <button class="btn btn-green" onclick="addValue(1)">+1</button>
+          <button class="btn btn-green" onclick="addValue(2)">+2</button>
+          <button class="btn btn-green" onclick="addValue(5)">+5</button>
+        </div>
+
+        <!-- 4 أزرار مئوية -->
+        <div style="margin-top:8px;">
+          <button class="btn btn-green" onclick="addPercent(0.5)">+0.5%</button>
+          <button class="btn btn-green" onclick="addPercent(1)">+1%</button>
+          <button class="btn btn-green" onclick="addPercent(2)">+2%</button>
+          <button class="btn btn-green" onclick="addPercent(5)">+5%</button>
+        </div>
+
+        <div style="margin-top:10px;">
+          <button class="btn btn-yellow" onclick="calculate()">جمع</button>
+          <button class="btn btn-blue" onclick="clearOps()">مسح العمليات</button>
+        </div>
+
+        <div style="margin-top:10px;">
+          <span class="muted">الدرجة المحصلة: </span>
+          <span id="resultScore" style="font-weight:800;color:var(--btn-gold);">--</span>
+        </div>
+      </div>
+
+      <hr style="opacity:.18;margin:18px 0;">
+
+      <!-- Add student -->
+      <div style="margin:6px 0;">
+        <div class="muted small">إضافة / تسجيل طالب (ليس شرطًا ملء كل الحقول)</div>
+        <input type="text" id="studentName" placeholder="اسم الطالب" />
+        <input type="text" id="subject" placeholder="المقرر" />
+        <input type="text" id="from" placeholder="من" />
+        <input type="text" id="to" placeholder="إلى" />
+        <button class="btn btn-darkgreen" onclick="addStudent()">➕ إضافة طالب</button>
+      </div>
+
+      <div class="search-box">
+        <input type="text" id="searchBox" placeholder="🔎 بحث بالاسم أو المقرر أو الدرجة" onkeyup="searchTable()" />
+      </div>
+
+      <table id="studentsTable">
+        <thead>
+          <tr>
+            <th>اسم الطالب</th>
+            <th>المقرر</th>
+            <th>من</th>
+            <th>إلى</th>
+            <th>الدرجة النهائية</th>
+            <th>الدرجة المحصلة</th>
+            <th>النتيجة</th>
+            <th>حذف</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+
+      <div style="margin-top:8px;">
+        <button class="btn btn-yellow" onclick="backToSubMenu()">رجوع</button>
+      </div>
+    </div>
+
+    <!-- --- Stats page --- -->
+    <div id="statsSection" class="section">
+      <h2>📊 إحصائيات الطلاب (مجمعة)</h2>
+      <div class="muted small">هذا الجدول يعرض كل السجلات من جميع الجداول الفرعية</div>
+      <div class="search-box">
+        <input type="text" id="statsSearch" placeholder="🔎 بحث في الإحصائيات" onkeyup="searchStats()" />
+      </div>
+      <table id="statsTable">
+        <thead>
+          <tr>
+            <th>معرف</th>
+            <th>القسم</th>
+            <th>الفرع</th>
+            <th>الاسم</th>
+            <th>المقرر</th>
+            <th>من</th>
+            <th>إلى</th>
+            <th>الدرجة النهائية</th>
+            <th>الدرجة المحصلة</th>
+            <th>الحالة</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+
+      <div style="margin-top:8px;">
+        <button class="btn btn-yellow" onclick="backToMain()">رجوع</button>
+        <button class="btn btn-blue" onclick="exportStatsCSV()">⬇ تصدير CSV</button>
+      </div>
+    </div>
+
+    <footer>تصميم/علي الحنشي — ☎ +967784493479</footer>
+  </div>
+
+  <script>
+    /* ---------- إعداد القوائم ---------- */
+    const MAIN_SECTIONS = ['طلاب المهرة','طلاب المدرسة','مستوى تمهيدي','مستوى أول','مستوى ثاني'];
+    const SUB_BUTTONS = [
+      'سرد الجزء',
+      'الاختبار الشهري',
+      'اختبار الخمسة أجزاء',
+      'حديث العهد التراكمي',
+      'حديث العهد المتقن',
+      'اليوم القرآني',
+      'الاختبار النهائي'
+    ];
+
+    /* ---------- حالة التطبيق ---------- */
+    let currentMain = null;
+    let currentSub = null;
+    let adjustments = []; // عناصر العمليات: {type:'fixed'|'percent',value:number}
+    let currentResult = null;
+
+    /* ---------- عناصر DOM الأساسية ---------- */
+    const emailSection = document.getElementById('emailSection');
+    const mainSection = document.getElementById('mainSection');
+    const subMenuSection = document.getElementById('subMenuSection');
+    const pageSection = document.getElementById('pageSection');
+    const statsSection = document.getElementById('statsSection');
+
+    const groupTitle = document.getElementById('groupTitle');
+    const subButtonsRow = document.getElementById('subButtonsRow');
+    const pageTitle = document.getElementById('pageTitle');
+
+    const calcBox = document.getElementById('calcBox');
+    const resultScoreEl = document.getElementById('resultScore');
+
+    const studentsTableBody = document.querySelector('#studentsTable tbody');
+    const statsTableBody = document.querySelector('#statsTable tbody');
+
+    /* ---------- init on load ---------- */
+    window.onload = function(){
+      // show main or email
+      if(localStorage.getItem('userEmail')){
+        showMain();
+      } else {
+        showSection(emailSection);
+      }
+      // build submenu buttons template (used when openSubMenu)
+      buildSubButtons();
+    };
+
+    /* ---------- Email gate ---------- */
+    function saveEmail(){
+      const email = document.getElementById('emailInput').value.trim();
+      if(!email){ alert('الرجاء إدخال بريد صحيح'); return; }
+      localStorage.setItem('userEmail', email);
+      showMain();
+    }
+    function showMain(){
+      showSection(mainSection);
+    }
+
+    /* ---------- UI helpers ---------- */
+    function showSection(sec){
+      [emailSection, mainSection, subMenuSection, pageSection, statsSection].forEach(s => s.classList.remove('visible'));
+      sec.classList.add('visible');
+      window.scrollTo(0,0);
+    }
+
+    function backToMain(){
+      showSection(mainSection);
+    }
+
+    /* ---------- build sub buttons once ---------- */
+    function buildSubButtons(){
+      subButtonsRow.innerHTML = '';
+      SUB_BUTTONS.forEach(sub => {
+        const btn = document.createElement('button');
+        btn.className = 'btn btn-green';
+        btn.innerText = sub;
+        btn.onclick = () => openPageFromSub(sub);
+        subButtonsRow.appendChild(btn);
+      });
+    }
+
+    /* ---------- open submenu for a main ---------- */
+    function openSubMenu(main){
+      currentMain = main;
+      groupTitle.innerText = main;
+      showSection(subMenuSection);
+    }
+
+    /* ---------- open page for sub button ---------- */
+    function openPageFromSub(sub){
+      currentSub = sub;
+      pageTitle.innerText = `${currentMain} › ${currentSub}`;
+      // reset ops
+      adjustments = [];
+      currentResult = null;
+      calcBox.innerText = '--';
+      resultScoreEl.innerText = '--';
+      document.getElementById('finalScore').value = '';
+      document.getElementById('studentName').value = '';
+      document.getElementById('subject').value = '';
+      document.getElementById('from').value = '';
+      document.getElementById('to').value = '';
+      // load table
+      loadTable();
+      showSection(pageSection);
+    }
+
+    function backToSubMenu(){
+      // clear current
+      currentSub = null;
+      showSection(subMenuSection);
+    }
+
+    /* ---------- storage key helpers ---------- */
+    function storageKey(main, sub){
+      return `students__${encodeURIComponent(main)}__${encodeURIComponent(sub)}`;
+    }
+    function statsKey(){ return 'allStudents_v1'; }
+
+    /* ---------- ops (add value / percent / calculate) ---------- */
+    function addValue(val){
+      adjustments.push({type:'fixed', value: parseFloat(val)});
+      renderCalcBox();
+    }
+    function addPercent(p){
+      adjustments.push({type:'percent', value: parseFloat(p)});
+      renderCalcBox();
+    }
+    function renderCalcBox(){
+      if(adjustments.length===0){ calcBox.innerText='--'; return; }
+      calcBox.innerText = adjustments.map(a => a.type==='fixed' ? `${a.value}` : `${a.value}%`).join('  +  ');
+    }
+    function clearOps(){
+      adjustments = [];
+      currentResult = null;
+      calcBox.innerText = '--';
+      resultScoreEl.innerText = '--';
+    }
+    function calculate(){
+      const base = parseFloat(document.getElementById('finalScore').value) || 0;
+      if(isNaN(base)){ alert('أدخل الدرجة النهائية أولاً (أو اتركها 0)'); return; }
+      let sumFixed = 0;
+      let sumPercent = 0;
+      adjustments.forEach(a=>{
+        if(a.type==='fixed') sumFixed += a.value;
+        else if(a.type==='percent') sumPercent += (base * a.value / 100);
+      });
+      const result = base - sumFixed - sumPercent;
+      currentResult = Math.round((result + Number.EPSILON) * 100) / 100; // 2 decimals
+      resultScoreEl.innerText = currentResult;
+    }
+
+    /* ---------- add student (to current sub table and to stats) ---------- */
+    function addStudent(){
+      if(!currentMain || !currentSub){ alert('اختر القسم والفرع أولاً'); return; }
+      const id = Date.now() + '_' + Math.random().toString(36).slice(2,8);
+      const name = document.getElementById('studentName').value.trim() || '-';
+      const subject = document.getElementById('subject').value.trim() || '-';
+      const from = document.getElementById('from').value.trim() || '-';
+      const to = document.getElementById('to').value.trim() || '-';
+      const final = document.getElementById('finalScore').value || '';
+      const collected = (currentResult !== null) ? currentResult : (final !== '' ? parseFloat(final) : '');
+
+      const rowObj = {
+        id, main: currentMain, sub: currentSub,
+        name, subject, from, to,
+        final: final === '' ? '' : String(final),
+        collected: collected === '' ? '' : String(collected),
+        status: '' // success/fail or empty
+      };
+
+      // save to sub-table storage
+      const key = storageKey(currentMain, currentSub);
+      const arr = JSON.parse(localStorage.getItem(key) || '[]');
+      arr.push(rowObj);
+      localStorage.setItem(key, JSON.stringify(arr));
+
+      // save to global stats
+      const statsArr = JSON.parse(localStorage.getItem(statsKey()) || '[]');
+      statsArr.push(rowObj);
+      localStorage.setItem(statsKey(), JSON.stringify(statsArr));
+
+      // refresh UI
+      loadTable();
+      // clear input fields but keep finalScore if wanted
+      document.getElementById('studentName').value='';
+      document.getElementById('subject').value='';
+      document.getElementById('from').value='';
+      document.getElementById('to').value='';
+      clearOps();
+    }
+
+    /* ---------- load and render sub table ---------- */
+    function loadTable(){
+      studentsTableBody.innerHTML = '';
+      if(!currentMain || !currentSub) return;
+      const key = storageKey(currentMain, currentSub);
+      const arr = JSON.parse(localStorage.getItem(key) || '[]');
+      arr.forEach(r => {
+        const tr = document.createElement('tr');
+        tr.dataset.id = r.id;
+        // cells
+        tr.innerHTML = `
+          <td>${escapeHtml(r.name)}</td>
+          <td>${escapeHtml(r.subject)}</td>
+          <td>${escapeHtml(r.from)}</td>
+          <td>${escapeHtml(r.to)}</td>
+          <td>${escapeHtml(r.final)}</td>
+          <td>${escapeHtml(r.collected)}</td>
+          <td>
+            <button class="btn btn-darkgreen" onclick="markPassInline(this)">ناجح</button>
+            <button class="btn btn-brown" onclick="markFailInline(this)">إعادة</button>
+          </td>
+          <td><button class="btn btn-red" onclick="deleteRowInline(this)">🗑 حذف</button></td>
+        `;
+        if(r.status === 'success') tr.classList.add('success');
+        if(r.status === 'fail') tr.classList.add('fail');
+        studentsTableBody.appendChild(tr);
+      });
+    }
+
+    /* ---------- inline actions: mark pass / fail / delete ---------- */
+    function markPassInline(btn){
+      const tr = btn.closest('tr');
+      tr.classList.add('success'); tr.classList.remove('fail');
+      updateRowStatus(tr.dataset.id, 'success');
+      loadTable();
+    }
+    function markFailInline(btn){
+      const tr = btn.closest('tr');
+      tr.classList.add('fail'); tr.classList.remove('success');
+      updateRowStatus(tr.dataset.id, 'fail');
+      loadTable();
+    }
+    function deleteRowInline(btn){
+      if(!confirm('هل تريد حذف هذا السجل؟')) return;
+      const tr = btn.closest('tr');
+      const id = tr.dataset.id;
+      // remove from sub table
+      const key = storageKey(currentMain, currentSub);
+      let arr = JSON.parse(localStorage.getItem(key) || '[]');
+      arr = arr.filter(x => x.id !== id);
+      localStorage.setItem(key, JSON.stringify(arr));
+      // remove from stats
+      let statsArr = JSON.parse(localStorage.getItem(statsKey()) || '[]');
+      statsArr = statsArr.filter(x => x.id !== id);
+      localStorage.setItem(statsKey(), JSON.stringify(statsArr));
+      // refresh
+      loadTable();
+    }
+
+    /* ---------- update status in sub table and stats ---------- */
+    function updateRowStatus(id, status){
+      // update sub table that contains it
+      const key = storageKey(currentMain, currentSub);
+      let arr = JSON.parse(localStorage.getItem(key) || '[]');
+      arr = arr.map(x => (x.id === id) ? Object.assign({}, x, {status}) : x);
+      localStorage.setItem(key, JSON.stringify(arr));
+      // update stats arr too
+      let statsArr = JSON.parse(localStorage.getItem(statsKey()) || '[]');
+      statsArr = statsArr.map(x => (x.id === id) ? Object.assign({}, x, {status}) : x);
+      localStorage.setItem(statsKey(), JSON.stringify(statsArr));
+    }
+
+    /* ---------- search in sub table ---------- */
+    function searchTable(){
+      const filter = (document.getElementById('searchBox').value || '').toLowerCase();
+      document.querySelectorAll('#studentsTable tbody tr').forEach(tr => {
+        const text = tr.innerText.toLowerCase();
+        tr.style.display = text.includes(filter) ? '' : 'none';
+      });
+    }
+
+    /* ---------- Stats handling ---------- */
+    function openStats(){
+      // load stats table
+      loadStats();
+      showSection(statsSection);
+    }
+
+    function loadStats(){
+      statsTableBody.innerHTML = '';
+      const arr = JSON.parse(localStorage.getItem(statsKey()) || '[]');
+      arr.forEach(r => {
+        const tr = document.createElement('tr');
+        tr.dataset.id = r.id;
+        tr.innerHTML = `
+          <td>${escapeHtml(r.id)}</td>
+          <td>${escapeHtml(r.main)}</td>
+     
